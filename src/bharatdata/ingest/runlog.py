@@ -9,7 +9,8 @@ finished row without ``finished_at``, impossible to store.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
+from datetime import datetime
 from typing import Any
 
 MAX_ERROR_CHARS = 4000  # keeps a pathological exception message from bloating the table
@@ -53,6 +54,27 @@ def finish_failed(
     text = error.strip() or "unknown error (empty message)"
     _finish(conn, run_id, status="failed", records=records_fetched,
             paths=[str(p) for p in raw_paths], error=text[:MAX_ERROR_CHARS])
+
+
+def last_succeeded_at(conn, slugs: Sequence[str]) -> dict[str, datetime]:
+    """When each dataset's most recent SUCCEEDED run finished (datasets with none are absent).
+
+    A run only succeeds once the whole chain worked, so this is "the source was last checked, and
+    cleaned, successfully at" — which can be later than the newest snapshot when the data did not change.
+    """
+    if not slugs:
+        return {}
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT d.slug, max(r.finished_at)
+              FROM fetch_runs r JOIN datasets d ON d.id = r.dataset_id
+             WHERE r.status = 'succeeded' AND d.slug = ANY(%s)
+             GROUP BY d.slug
+            """,
+            (list(slugs),),
+        )
+        return dict(cur.fetchall())
 
 
 def list_runs(conn, *, limit: int = 50, status: str | None = None, slug: str | None = None) -> list[dict[str, Any]]:

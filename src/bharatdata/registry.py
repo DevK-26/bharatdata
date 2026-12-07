@@ -20,6 +20,8 @@ Rules enforced (the reasons are the point):
   layer can rely on.
 - ``refresh_cron`` is a 5-field cron expression (evaluated in UTC) limited to
   the grammar Celery Beat accepts, so the scheduler can use it unchanged.
+- ``published`` (default false, strictly a boolean) decides whether a dataset is in scope: only
+  published datasets are cleaned, snapshotted and served by the public API/pages.
 - ``licence`` is a known licence id; ``attribution`` is mandatory. Both are
   part of every dataset's schema, not a footer.
 """
@@ -129,6 +131,11 @@ class DatasetEntry(BaseModel):
     expected_schema: dict[str, ColumnType] = Field(min_length=1)
     licence: str
     attribution: NonBlankStr
+    # Scope switch (Khushi's Phase 2 decision): only entries with ``published: true`` are cleaned,
+    # snapshotted and served by the public API and dataset pages; the rest stay raw-zone-only. Default
+    # false, so an entry that says nothing is NOT public. Strict: only a real YAML boolean is accepted,
+    # never a string such as "yes" that a lax parser would quietly read as true.
+    published: Annotated[bool, Field(strict=True)] = False
 
     @field_validator("slug", "sector")
     @classmethod

@@ -6,22 +6,26 @@ Scheduled run, end to end::
       -> fetch_dataset_task(slug)
       -> fetch_runs row 'running'            (committed before any HTTP)
       -> fetcher writes the immutable raw zone
-      -> row updated: 'succeeded' with raw_paths + record counts,
+      -> published datasets only:  clean()  ->  snapshot (a new version only if the data changed)
+      -> row updated: 'succeeded' with raw_paths + record counts, once the WHOLE chain worked,
          or 'failed' with the error text, after which the exception is re-raised
          so Celery also marks the task FAILURE (never swallowed).
 
-Cleaning and snapshotting are Phase B2/B3 and are not wired yet.
+The error text of a failure after the fetch is prefixed with the stage ("cleaning failed: ...",
+"snapshot failed: ..."); a fetch-stage failure keeps its original text. The raw pages of a run that
+failed later stay on disk and in ``raw_paths``, so the run can be re-cleaned from raw.
 """
 
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Any
 
 from celery import Celery
 
 from bharatdata import db
-from bharatdata.ingest import runlog
+from bharatdata.ingest import pipeline, runlog
 from bharatdata.ingest.fetcher import FetchError, fetch_dataset
 from bharatdata.ingest.schedule import FETCH_TASK_NAME, build_beat_schedule
 from bharatdata.registry import DatasetEntry, load_registry
@@ -52,17 +56,42 @@ def install_beat_schedule(app: Celery, registry: dict[str, DatasetEntry] | None 
 install_beat_schedule(celery_app)
 
 
-def run_logged_fetch(conn, entry: DatasetEntry, **fetch_kwargs: Any) -> dict[str, Any]:
-    """Fetch ``entry`` with a ``fetch_runs`` row around it; failures are recorded, then re-raised."""
+def run_logged_fetch(
+    conn, entry: DatasetEntry, *, clean_dir: str | Path | None = None, **fetch_kwargs: Any
+) -> dict[str, Any]:
+    """Run the whole chain for ``entry`` inside one ``fetch_runs`` row; failures are recorded, then re-raised.
+
+    fetch -> raw zone -> (published datasets) clean() -> snapshot. The row only becomes
+    ``succeeded`` after every stage worked; a failure in ANY stage makes it ``failed`` with the
+    error text. ``clean_dir`` overrides the clean-zone root (default ``$BHARATDATA_CLEAN_DIR``).
+    The result carries ``clean`` (a digest of the fix report, ``None`` if not cleaned) and
+    ``snapshot`` (``created`` / ``unchanged`` / ``skipped``).
+    """
     with conn.cursor() as cur:
         dataset_id, _ = upsert_entry(cur, entry)  # the YAML is the source of truth; keeps the FK row current
     conn.commit()
     run_id = runlog.start_run(conn, dataset_id)
+    stage = "fetch"
+    fetched_pages: tuple = ()
     try:
         result = fetch_dataset(entry, **fetch_kwargs)
+        fetched_pages = result.pages
+        clean_info = None
+        snapshot_info = pipeline.skipped_snapshot()
+        if entry.published:
+            stage = "cleaning"
+            cleaned = pipeline.clean_fetched(entry, result)
+            clean_info = pipeline.clean_summary(cleaned)
+            stage = "snapshot"
+            snapshot_info = pipeline.snapshot_summary(
+                pipeline.snapshot_cleaned(conn, entry, dataset_id, run_id, result, cleaned, clean_dir)
+            )
     except BaseException as exc:
-        pages = exc.pages if isinstance(exc, FetchError) else ()
+        conn.rollback()  # a half-finished snapshot transaction must not poison the run-log update
+        pages = exc.pages if isinstance(exc, FetchError) else fetched_pages
         message = f"{type(exc).__name__}: {exc}"
+        if stage != "fetch":
+            message = f"{stage} failed: {message}"
         try:
             runlog.finish_failed(
                 conn, run_id, message,
@@ -75,7 +104,7 @@ def run_logged_fetch(conn, entry: DatasetEntry, **fetch_kwargs: Any) -> dict[str
     runlog.finish_succeeded(
         conn, run_id, raw_paths=result.raw_paths, records_fetched=result.records_fetched
     )
-    return {**result.to_dict(), "fetch_run_id": run_id}
+    return {**result.to_dict(), "fetch_run_id": run_id, "clean": clean_info, "snapshot": snapshot_info}
 
 
 @celery_app.task(name=FETCH_TASK_NAME, shared=False)  # shared=False: do not leak into other Celery apps

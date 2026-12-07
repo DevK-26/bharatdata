@@ -41,6 +41,48 @@ def test_real_entries_carry_licence_and_attribution():
         assert entry.expected_schema, entry.slug
 
 
+# --- scope: which datasets are published (Phase 2 decision) --------------------
+
+IN_SCOPE = {"daily-mandi-prices-agmarknet", "realtime-aqi-by-station"}
+
+
+def test_exactly_two_datasets_are_in_scope_and_the_rest_stay_untouched():
+    """Khushi's Phase 2 scope decision, pinned: mandi + AQI are served, the other three are not."""
+    registry = load_registry(REGISTRY_DIR)
+    assert {slug for slug, entry in registry.items() if entry.published} == IN_SCOPE
+    for slug in FIRST_FIVE - IN_SCOPE:
+        entry = registry[slug]
+        assert entry.published is False
+        assert (entry.resource_id, entry.resource_id_status) == (None, "TODO_VERIFY")
+
+
+def test_an_entry_that_says_nothing_about_published_is_not_public():
+    fields = _good_fields()
+    fields.pop("published", None)
+    assert DatasetEntry.model_validate(fields).published is False
+
+
+@pytest.mark.parametrize("bad", ["yes", "true", "maybe", 1, 0, None, []])
+def test_published_must_be_a_real_boolean(tmp_path, bad):
+    fields = _good_fields()
+    fields["published"] = bad
+    path = _write(tmp_path, "imd-rainfall", fields)
+    with pytest.raises(RegistryError, match="imd-rainfall.yaml: published"):
+        load_entry(path)
+
+
+def test_every_published_entry_has_a_connector_and_a_golden_test():
+    """A dataset cannot be published without its clean() and golden files (CLAUDE.md: no connector without one)."""
+    from bharatdata.clean import registered_slugs
+
+    golden = REGISTRY_DIR.parent / "tests" / "golden"
+    for slug, entry in load_registry(REGISTRY_DIR).items():
+        if entry.published:
+            assert slug in registered_slugs(), f"{slug} is published but has no connector"
+            for name in ("raw.json", "expected_clean.json", "expected_fixes.json"):
+                assert (golden / slug / name).is_file(), f"{slug}: missing golden file {name}"
+
+
 def _write(directory: Path, name: str, data: dict) -> Path:
     path = directory / f"{name}.yaml"
     path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
