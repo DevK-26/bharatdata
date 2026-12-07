@@ -1,0 +1,176 @@
+"""Response models of the public API.
+
+``source``, ``licence`` and ``attribution`` are fields of the schema, not a footer (BLUEPRINT §7,
+CLAUDE.md): every successful response model below inherits :class:`Attributed`, so none can be
+written without them. Out-of-scope or unknown datasets answer 404 with a plain ``{"detail": ...}``
+and carry no data, hence no attribution.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+from bharatdata.registry import LICENCES, DatasetEntry
+from bharatdata.store.query import filterable_columns, time_column
+from bharatdata.store.snapshots import Snapshot
+
+PLATFORM_NAME = "OGD Platform India (data.gov.in)"
+PLATFORM_URL = "https://data.gov.in/"
+DEFAULT_ROWS_LIMIT = 100
+MAX_ROWS_LIMIT = 1000
+DEFAULT_SNAPSHOTS_LIMIT = 50
+MAX_SNAPSHOTS_LIMIT = 500
+
+ColumnType = Literal["string", "integer", "float", "date", "datetime", "boolean"]
+
+
+class Licence(BaseModel):
+    id: str = Field(description="Licence id, e.g. GODL-India", examples=["GODL-India"])
+    name: str = Field(description="Full licence name", examples=[LICENCES["GODL-India"]])
+
+
+class Source(BaseModel):
+    name: str = Field(description="Where the data comes from", examples=[PLATFORM_NAME])
+    publisher: str = Field(description="The ministry / body that publishes the data")
+    url: str = Field(description="Catalogue page of the source")
+    resource_id: str | None = Field(None, description="data.gov.in resource id; null until verified")
+    resource_id_verified: bool = Field(description="False while the resource id is still TODO_VERIFY")
+
+
+class Attributed(BaseModel):
+    """Provenance carried by EVERY successful response."""
+
+    source: Source
+    licence: Licence
+    attribution: str = Field(description="Ready-to-paste attribution text (GODL requires it)")
+
+
+class Column(BaseModel):
+    name: str
+    type: ColumnType
+    filterable: bool = Field(description="True: accepts an exact-match filter, ?name=value (case-insensitive)")
+
+
+class SnapshotInfo(BaseModel):
+    id: int
+    content_hash: str = Field(description="SHA-256 of the cleaned data of this version")
+    row_count: int
+    created_at: datetime = Field(description="When this version was created, i.e. when the data last changed")
+
+
+class SnapshotListItem(SnapshotInfo):
+    is_latest: bool
+
+
+class FilterHelp(BaseModel):
+    exact_match: list[str] = Field(description="Columns usable as ?column=value; repeat the parameter to OR values")
+    date_column: str | None = Field(description="Column that ?from= and ?to= (YYYY-MM-DD, inclusive) apply to")
+    default_limit: int = DEFAULT_ROWS_LIMIT
+    max_limit: int = MAX_ROWS_LIMIT
+
+
+class DatasetSummary(Attributed):
+    slug: str
+    title: str
+    description: str
+    sector: str
+    ministry: str
+    refresh_cron: str = Field(description="How often the source is checked: 5-field cron, UTC")
+    columns: list[Column]
+    latest_snapshot: SnapshotInfo | None = Field(description="The current version; null before the first successful run")
+    last_checked_at: datetime | None = Field(
+        description="When the source was last fetched and cleaned successfully (the data may be unchanged since)"
+    )
+
+
+class DatasetDetail(DatasetSummary):
+    filters: FilterHelp
+
+
+class DatasetList(Attributed):
+    count: int
+    datasets: list[DatasetSummary] = Field(
+        description="Freshest first: the dataset whose data changed most recently (latest_snapshot.created_at) "
+        "comes first; datasets with no snapshot yet come last, ordered by slug"
+    )
+
+
+class RowsResponse(Attributed):
+    dataset: str
+    snapshot: SnapshotInfo | None = Field(description="The version these rows come from; null if there is none yet")
+    count: int = Field(description="Rows in this page")
+    limit: int
+    next_cursor: str | None = Field(description="Pass as ?cursor= for the next page; null on the last page")
+    rows: list[dict[str, Any]]
+
+
+class SnapshotList(Attributed):
+    dataset: str
+    count: int
+    next_cursor: str | None
+    snapshots: list[SnapshotListItem]
+
+
+# --- builders ---------------------------------------------------------------------
+
+def licence_of(entry: DatasetEntry) -> Licence:
+    return Licence(id=entry.licence, name=entry.licence_name)
+
+
+def source_of(entry: DatasetEntry) -> Source:
+    return Source(
+        name=PLATFORM_NAME,
+        publisher=entry.ministry,
+        url=entry.source_url,
+        resource_id=entry.resource_id,
+        resource_id_verified=entry.resource_id_status == "VERIFIED",
+    )
+
+
+def provenance(entry: DatasetEntry) -> dict[str, Any]:
+    return {"source": source_of(entry), "licence": licence_of(entry), "attribution": entry.attribution}
+
+
+def platform_provenance() -> dict[str, Any]:
+    """For responses about the catalogue as a whole (the dataset list): the platform-level statement."""
+    return {
+        "source": Source(name=PLATFORM_NAME, publisher="Ministries and departments of the Government of India",
+                         url=PLATFORM_URL, resource_id=None, resource_id_verified=False),
+        "licence": Licence(id="GODL-India", name=LICENCES["GODL-India"]),
+        "attribution": (
+            "Data: Government of India ministries and departments, via the OGD Platform India "
+            f"(data.gov.in), under the {LICENCES['GODL-India']}. Cleaned and republished by BharatData, "
+            "which is not a Government of India product and is not endorsed by it. Each dataset below "
+            "carries its own source and attribution."
+        ),
+    }
+
+
+def columns_of(entry: DatasetEntry) -> list[Column]:
+    exact = set(filterable_columns(entry.expected_schema))
+    return [Column(name=n, type=t, filterable=n in exact) for n, t in entry.expected_schema.items()]
+
+
+def snapshot_info(snapshot: Snapshot) -> SnapshotInfo:
+    return SnapshotInfo(
+        id=snapshot.id, content_hash=snapshot.content_hash, row_count=snapshot.row_count,
+        created_at=snapshot.created_at,
+    )
+
+
+def summary_of(entry: DatasetEntry, latest: Snapshot | None, last_checked_at: datetime | None) -> dict[str, Any]:
+    return {
+        **provenance(entry),
+        "slug": entry.slug, "title": entry.title, "description": entry.description,
+        "sector": entry.sector, "ministry": entry.ministry, "refresh_cron": entry.refresh_cron,
+        "columns": columns_of(entry),
+        "latest_snapshot": snapshot_info(latest) if latest else None,
+        "last_checked_at": last_checked_at,
+    }
+
+
+def filter_help(entry: DatasetEntry) -> FilterHelp:
+    return FilterHelp(exact_match=filterable_columns(entry.expected_schema), date_column=time_column(entry.expected_schema))

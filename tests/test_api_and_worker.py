@@ -24,9 +24,21 @@ def test_health_endpoint():
     assert response.json() == {"status": "ok", "service": "bharatdata-api", "version": __version__}
 
 
-def test_openapi_lists_only_health_and_the_admin_run_log():
+def test_openapi_lists_exactly_the_documented_routes():
+    """No placeholder routes: the schema is health, the admin run log and the four /v1 dataset endpoints.
+
+    (The HTML pages and the CSV download are deliberately not part of the JSON API schema.)
+    """
     paths = TestClient(app).get("/openapi.json").json()["paths"]
-    assert sorted(paths) == ["/admin/fetch-runs", "/health"]
+    assert sorted(paths) == [
+        "/admin/fetch-runs",
+        "/health",
+        "/v1/datasets",
+        "/v1/datasets/{slug}",
+        "/v1/datasets/{slug}/rows",
+        "/v1/datasets/{slug}/snapshots",
+    ]
+    assert all(list(ops) == ["get"] for ops in paths.values())  # read-only API: no write methods anywhere
 
 
 def _registry_with_verified_fixture(tmp_path):
