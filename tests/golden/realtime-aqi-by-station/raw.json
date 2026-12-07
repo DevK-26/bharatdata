@@ -1,0 +1,20 @@
+{
+  "note": "SYNTHETIC golden fixture shaped like a data.gov.in page, with deliberately dirty values. Station names are plausible, the readings are invented: NOT real air-quality data.",
+  "total": 11,
+  "count": 11,
+  "limit": "100",
+  "offset": "0",
+  "records": [
+    {"country": "India", "state": "Delhi", "city": "Delhi", "station": "Anand Vihar, Delhi - DPCC", "last_update": "07-12-2026 10:00:00", "pollutant_id": "PM2.5", "pollutant_min": "180", "pollutant_max": "420", "pollutant_avg": "310", "aqi": "310", "aqi_category": "Very Poor"},
+    {"country": "India", "state": "UP", "city": "Lucknow", "station": "Talkatora District Industries Center, Lucknow - CPCB", "last_update": "07-12-2026 10:00:00", "pollutant_id": "no2", "pollutant_min": "NA", "pollutant_max": "NA", "pollutant_avg": "NA", "aqi": "NA", "aqi_category": "NA"},
+    {"country": "India", "state": "maharashtra", "city": " Mumbai ", "station": "Bandra  Kurla Complex, Mumbai - MPCB", "last_update": "2026-12-07T11:00:00", "pollutant_id": "pm 10", "pollutant_min": " 98 ", "pollutant_max": "1,023.5", "pollutant_avg": "412", "aqi": "198.0", "aqi_category": "moderately polluted"},
+    {"country": "India", "state": "Orissa", "city": "Bhubaneswar", "station": "Patia, Bhubaneswar - OSPCB", "last_update": "07/12/2026 12:30", "pollutant_id": "Ozone", "pollutant_min": "12", "pollutant_max": "88", "pollutant_avg": "40", "aqi": "52", "aqi_category": "Satisfactory"},
+    {"country": "India", "state": "Karnataka", "city": "Bengaluru", "station": "Silk Board, Bengaluru - KSPCB", "last_update": "07-12-2026 10:00 PM", "pollutant_id": "Carbon Monoxide", "pollutant_min": "0.4", "pollutant_max": "2.5", "pollutant_avg": "1.2", "aqi": "62", "aqi_category": "SATISFACTORY"},
+    {"country": "India", "state": "Maharastra", "city": "Pune", "station": "Karve Road, Pune - MPCB", "last_update": "07-12-2026 10:00:00", "pollutant_id": "PM1", "pollutant_min": "10", "pollutant_max": "30", "pollutant_avg": "20", "aqi": "487", "aqi_category": "Hazardous"},
+    {"country": "India", "state": "Tamil Nadu", "city": "Chennai", "station": "Alandur, Chennai - CPCB", "last_update": "31-02-2026 10:00:00", "pollutant_id": "SO2", "pollutant_min": "-5", "pollutant_max": "12,34", "pollutant_avg": "7", "aqi": "612", "aqi_category": "Severe"},
+    {"country": "India", "state": "Gujarat", "city": "Ahmedabad", "station": "Maninagar, Ahmedabad - GPCB", "last_update": "07-12-2026 25:00:00", "pollutant_id": "NH3", "pollutant_min": "5", "pollutant_max": "9", "pollutant_avg": "7", "aqi": "41", "pollutant_unit": "NA"},
+    {"country": "India", "state": "West Bengal", "city": "Kolkata", "station": "Ballygunge, Kolkata - WBPCB", "last_update": "07-12-2026", "pollutant_id": "PM2.5", "pollutant_min": "55", "pollutant_max": "140", "pollutant_avg": "97", "aqi": "158", "aqi_category": "Moderate"},
+    {"country": "India", "state": "Rajasthan", "city": "", "station": "  ", "last_update": "07-12-2026 10:00:00 IST", "pollutant_id": "  PM10 ", "pollutant_min": "20", "pollutant_max": "180", "pollutant_avg": "75", "aqi": "95", "aqi_category": "Satisfactory"},
+    {"country": "India", "state": "M.P.", "city": "Bhopal", "station": "TT Nagar, Bhopal - MPPCB", "last_update": "2026-12-07 08:00:00", "pollutant_id": "SO2", "pollutant_min": 3, "pollutant_max": 40, "pollutant_avg": 22.5, "aqi": 87, "aqi_category": "Satisfactory"}
+  ]
+}

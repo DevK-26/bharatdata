@@ -1,0 +1,10 @@
+[
+  {"state": "Uttar Pradesh", "district": "Lucknow", "market": "Aliganj", "commodity": "Potato", "variety": "Desi", "grade": "FAQ", "arrival_date": "2024-01-05", "min_price": 1200.0, "max_price": 1500.0, "modal_price": 1350.0},
+  {"state": "Uttar Pradesh", "district": "Prayagraj", "market": "Sirathu", "commodity": "Onion", "variety": "Local", "grade": null, "arrival_date": "2024-01-05", "min_price": 1250.5, "max_price": 2100.0, "modal_price": 1800.0},
+  {"state": "Maharashtra", "district": "Pune", "market": "Pune", "commodity": "Tomato", "variety": "Hybrid", "grade": "Medium", "arrival_date": "2024-01-06", "min_price": 900.0, "max_price": 1100.0, "modal_price": null},
+  {"state": "Odisha", "district": "Khordha", "market": "Bhubaneswar", "commodity": "Brinjal", "variety": "Other", "grade": null, "arrival_date": "2024-01-05", "min_price": 2500.0, "max_price": 3000.0, "modal_price": 2750.0},
+  {"state": "Punjab", "district": "Ludhiana", "market": "Khanna", "commodity": "Wheat", "variety": "Dara", "grade": "FAQ", "arrival_date": null, "min_price": 2275.0, "max_price": null, "modal_price": 2275.0},
+  {"state": "Maharastra", "district": "Nagpur", "market": "Kalamna", "commodity": "Maize", "variety": null, "grade": "FAQ", "arrival_date": null, "min_price": null, "max_price": null, "modal_price": null},
+  {"state": "Kerala", "district": "Idukki", "market": "Kumily", "commodity": "Cardamom", "variety": "Small Green", "grade": "FAQ", "arrival_date": "2024-01-07", "min_price": 95000.0, "max_price": 123456.5, "modal_price": 110000.0},
+  {"state": "Uttar Pradesh", "district": "Lucknow", "market": "Aliganj", "commodity": "Potato", "variety": "Desi", "grade": "FAQ", "arrival_date": "2024-01-05", "min_price": 1200.0, "max_price": 1500.0, "modal_price": 1350.0}
+]

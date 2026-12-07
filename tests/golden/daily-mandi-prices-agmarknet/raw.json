@@ -1,0 +1,17 @@
+{
+  "note": "SYNTHETIC golden fixture shaped like a data.gov.in page, with deliberately dirty values. Not real market data.",
+  "total": 8,
+  "count": 8,
+  "limit": "10",
+  "offset": "0",
+  "records": [
+    {"state": "Uttar Pradesh", "district": "Lucknow", "market": "Aliganj", "commodity": "Potato", "variety": "Desi", "grade": "FAQ", "arrival_date": "2024-01-05", "min_price": "1200", "max_price": "1500", "modal_price": "1350", "commodity_code": "23"},
+    {"state": "UP", "district": "ALLAHABAD", "market": "  Sirathu ", "commodity": "Onion", "variety": "Local", "grade": "NA", "arrival_date": "05/01/2024", "min_price": "1,250.50", "max_price": "2,100", "modal_price": "1,800"},
+    {"state": "maharashtra", "district": "Pune", "market": "Pune", "commodity": "Tomato", "variety": "Hybrid", "grade": "Medium", "arrival_date": "06-Jan-2024", "min_price": "Rs. 900", "max_price": "1100", "modal_price": "NA"},
+    {"state": "Orissa", "district": "Khurda", "market": "Bhubaneswar", "commodity": "Brinjal", "variety": "Other", "arrival_date": "05/01/24", "min_price": "2,500", "max_price": "3,000.00", "modal_price": "2,750"},
+    {"state": "Punjab", "district": "Ludhiana", "market": "Khanna", "commodity": "Wheat", "variety": "Dara", "grade": "FAQ", "arrival_date": "01/13/2024", "min_price": "2,275", "max_price": "-", "modal_price": "2,275"},
+    {"state": "Maharastra", "district": "Nagpur", "market": "Kalamna", "commodity": "Maize", "variety": "", "grade": "FAQ", "arrival_date": "garbage", "min_price": "abc", "max_price": "1,2,3", "modal_price": "-50"},
+    {"state": "Kerala", "district": "Idukki", "market": "Kumily", "commodity": "Cardamom", "variety": "  Small   Green ", "grade": "FAQ", "arrival_date": "2024-01-07", "min_price": "₹95,000", "max_price": "1,23,456.50", "modal_price": "1,10,000"},
+    {"state": "Uttar Pradesh", "district": "Lucknow", "market": "Aliganj", "commodity": "Potato", "variety": "Desi", "grade": "FAQ", "arrival_date": "2024-01-05", "min_price": "1200", "max_price": "1500", "modal_price": "1350", "commodity_code": "23"}
+  ]
+}
