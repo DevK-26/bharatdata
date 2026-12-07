@@ -11,8 +11,18 @@ RUN pip install --no-cache-dir .
 # The registry is read at runtime (BHARATDATA_REGISTRY_DIR, default ./registry).
 COPY registry ./registry
 
-# Never run as root inside the container.
-RUN useradd --create-home --uid 1000 bharat && mkdir -p /data/raw /data/beat && chown bharat /data/raw /data/beat
+# Where the data lives. The code reads these two variables (BHARATDATA_RAW_DIR / BHARATDATA_CLEAN_DIR); their
+# built-in defaults are relative paths under /app, which the non-root user below cannot create, so the image
+# points them at the data directories instead. docker-compose.yml mounts a named volume on each path.
+ENV BHARATDATA_RAW_DIR=/data/raw \
+    BHARATDATA_CLEAN_DIR=/data/clean
+
+# Never run as root inside the container. The directories are created and chowned HERE because Docker copies a
+# mount point's owner into a brand-new named volume on first use: that is what lets the non-root user write to
+# /data/raw (immutable fetches), /data/clean (Parquet snapshots) and /data/beat (scheduler state).
+RUN useradd --create-home --uid 1000 bharat \
+    && mkdir -p /data/raw /data/clean /data/beat \
+    && chown bharat /data/raw /data/clean /data/beat
 USER bharat
 
 EXPOSE 8000

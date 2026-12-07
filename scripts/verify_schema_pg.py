@@ -6,10 +6,17 @@ Not part of the pytest suite and not a project dependency: it needs
 Usage:  python scripts/verify_schema_pg.py [db/schema.sql]
 Exits non-zero if the schema fails to load or any probe behaves unexpectedly.
 """
-import sys, shutil, pgserver, tempfile, psycopg2
+import shutil
+import sys
+import tempfile
+
+import pgserver
+import psycopg2
+
 pgdata = tempfile.mkdtemp(prefix="bdpg")
 db = pgserver.get_server(pgdata)
-conn = psycopg2.connect(db.get_uri()); conn.autocommit = True
+conn = psycopg2.connect(db.get_uri())
+conn.autocommit = True
 cur = conn.cursor()
 schema_path = sys.argv[1] if len(sys.argv) > 1 else "db/schema.sql"
 cur.execute(open(schema_path).read())
@@ -17,9 +24,12 @@ failures = 0
 D = "INSERT INTO datasets (slug,title,description,sector,ministry,source_type,resource_id,resource_id_status,source_url,source_format,refresh_cron,expected_schema,licence,attribution) VALUES (%s,'t','d','s','m',%s,%s,%s,'https://x','json','0 3 * * 1','{}','GODL-India','a')"
 def attempt(label, sql, args=None, should_fail=True):
     try:
-        cur.execute(sql, args); ok = True; msg = ""
+        cur.execute(sql, args)
+        ok = True
+        msg = ""
     except psycopg2.Error as e:
-        ok = False; msg = str(e).splitlines()[0]
+        ok = False
+        msg = str(e).splitlines()[0]
     status = "PASS" if ok != should_fail else "FAIL"
     global failures
     failures += status == "FAIL"

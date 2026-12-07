@@ -7,7 +7,7 @@ name = "bharatdata"
 dynamic = ["version"]
 description = "BharatData — Government of India open data, cleaned, versioned, and republished as dataset pages + a free public API."
 readme = "README.md"
-# Developed and tested on Python 3.12 only (the same version the Docker image uses).
+# Developed locally on Python 3.12 (the version the Docker image uses); CI runs the suite on 3.12 and 3.13.
 requires-python = ">=3.12"
 dependencies = [
     "pyyaml>=6.0,<7",
@@ -17,6 +17,9 @@ dependencies = [
     "uvicorn>=0.29,<1",
     "celery[redis]>=5.4,<6",
     "psycopg2-binary>=2.9,<3",
+    "pandas>=2.1,<3",
+    "pyarrow>=26,<27",
+    "duckdb>=2.0,<3",
 ]
 
 [project.optional-dependencies]
@@ -26,7 +29,12 @@ dev = [
     "httpx>=0.27,<1",
     "pglast>=7,<9",
     "freezegun>=1.5,<2",
-    "pgserver>=0.1.4,<1",
+    # A private local Postgres for the tests when TEST_DATABASE_URL is not set (see tests/pg_support.py).
+    # Skipped on 3.13: the release installed and tested here (0.1.4) was published as a cp312 wheel and a
+    # cp313 one could not be confirmed, so a 3.13 install must not depend on it. There the tests use
+    # TEST_DATABASE_URL, which is how CI runs them on every Python version.
+    'pgserver>=0.1.4,<1; python_version < "3.13"',
+    "ruff>=0.6,<1",
 ]
 
 [tool.setuptools.dynamic]
@@ -36,7 +44,22 @@ version = { attr = "bharatdata.__version__" }
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+# Canonical state/district reference data is loaded from these files at runtime.
+"bharatdata.clean" = ["data/*.yaml"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-ra"
+
+[tool.ruff]
+target-version = "py312"
+# Only read by `ruff format` (not used in CI); none of the lint rules below check line length.
+line-length = 120
+
+[tool.ruff.lint]
+# The narrow, bug-finding set only: pycodestyle E4 (imports), E7 (statements), E9 (syntax errors) and
+# Pyflakes F (unused imports/variables, undefined names, redefinitions). No style or formatting rules, so a
+# lint failure always means a real defect, never a matter of taste.
+select = ["E4", "E7", "E9", "F"]

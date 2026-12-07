@@ -61,7 +61,14 @@ def test_the_worker_app_installs_the_generated_schedule():
 
 def test_no_dataset_is_hand_scheduled_in_source():
     """Slugs appear in registry/ only; no source file may name a dataset or hard-code a cron."""
-    sources = {p: p.read_text(encoding="utf-8") for p in (REPO_ROOT / "src").rglob("*.py")}
+    # The one legitimate exception: a connector (clean/connectors/<slug>.py) is per-dataset by
+    # definition and registers its clean() under its slug. Nothing else, and no cron, may name one.
+    connectors_dir = REPO_ROOT / "src" / "bharatdata" / "clean" / "connectors"
+    sources = {
+        p: p.read_text(encoding="utf-8")
+        for p in (REPO_ROOT / "src").rglob("*.py")
+        if connectors_dir not in p.parents
+    }
     for slug in _yaml_crons():
         for path, text in sources.items():
             assert slug not in text, f"{path} hard-codes dataset slug {slug!r}"

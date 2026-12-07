@@ -3,7 +3,10 @@
 # the only public door; everything else is internal-only (`expose`, no `ports`).
 #
 # STATUS: written and syntax-validated; never brought up with `docker compose up`
-# in the sandbox it was written in. Treat the first real `up` as the real test.
+# (no Docker in the sandbox it was written in). Treat the first real `up` as the real test.
+# What IS checked, by tests/test_project_files.py (a structural read of this file and the Dockerfile,
+# not a run): `ingest` writes the clean zone and `api` reads the same one through a shared named volume,
+# both pointed at it by BHARATDATA_CLEAN_DIR, and the non-root user owns every data directory.
 #
 # Not here yet (see BUILD-SPRINT.md): `web` (Next.js, Phase D). Do not add it
 # until that code exists. Run exactly ONE `beat` (two would double-fire every fetch).
@@ -32,12 +35,20 @@ services:
     build:
       context: .
     restart: unless-stopped
-    command: ["uvicorn", "bharatdata.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    # --root-path: Caddy serves this service under /api and strips the prefix (deploy/caddy/Caddyfile). Telling
+    # the app about it makes /docs ask for /api/openapi.json; without it the docs page asks for /openapi.json,
+    # which Caddy does not route here. Routes themselves are unaffected (the health check below still hits /health).
+    command: ["uvicorn", "bharatdata.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--root-path", "/api"]
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-bharatdata}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-bharatdata}
       REDIS_URL: redis://redis:6379/0
       # Guards /admin/*. Unset = the admin endpoints answer 503 (fail closed).
       BHARATDATA_ADMIN_TOKEN: ${BHARATDATA_ADMIN_TOKEN:-}
+      # Where the Parquet snapshots are read from: the volume `ingest` writes them to (below).
+      BHARATDATA_CLEAN_DIR: /data/clean
+    volumes:
+      # Read-only: the API only ever reads snapshots. It never touches the raw zone, so that volume is not mounted.
+      - clean_data:/data/clean:ro
     expose:
       - "8000"
     healthcheck:
@@ -63,9 +74,12 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-bharatdata}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-bharatdata}
       REDIS_URL: redis://redis:6379/0
       BHARATDATA_RAW_DIR: /data/raw
+      BHARATDATA_CLEAN_DIR: /data/clean
     volumes:
       # The immutable raw zone survives container rebuilds.
       - raw_data:/data/raw
+      # The clean zone (one Parquet file per snapshot). Shared with `api`, which mounts it read-only.
+      - clean_data:/data/clean
     depends_on:
       postgres:
         condition: service_healthy
@@ -123,4 +137,5 @@ volumes:
   pg_data:
   redis_data:
   raw_data:
+  clean_data:
   beat_data:

@@ -3,7 +3,7 @@ call goes through ``responses`` (which fails on any unmocked URL)."""
 
 from __future__ import annotations
 
-import itertools
+import os
 import re
 import shutil
 import tempfile
@@ -12,6 +12,7 @@ from pathlib import Path
 import psycopg2
 import pytest
 import responses
+from pg_support import NO_POSTGRES_MESSAGE, PostgresUnavailable, open_postgres, temporary_database
 
 from bharatdata.registry import DatasetEntry
 
@@ -73,49 +74,51 @@ def no_sleep() -> RecordingSleep:
 
 
 # --- real throwaway Postgres -------------------------------------------------
-# Same approach as scripts/verify_schema_pg.py: `pgserver` bundles real Postgres
-# binaries and runs a private server in a temp dir. No mocked database anywhere.
+# No mocked database anywhere. Which real Postgres is decided in tests/pg_support.py:
+#   * TEST_DATABASE_URL set  -> that server (a CI service container); never silently replaced.
+#   * not set (local runs)   -> `pgserver` bundles real Postgres binaries and runs a private
+#     server in a temp dir, as in scripts/verify_schema_pg.py.
 # NOTE: pgserver drops privileges to an unprivileged user when run as root, which
 # cannot read libraries inside a root-only checkout. In such a sandbox install it
 # somewhere world-readable and prepend it:  PYTHONPATH=/tmp/bd-pgserver pytest
 # (see README "Running the tests").
 
-_db_counter = itertools.count(1)
 
-
-@pytest.fixture(scope="session")
-def pg_server():
-    import pgserver
+def _start_pgserver():
+    """The local fallback: a private pgserver cluster. Imported lazily, so CI never needs the package."""
+    try:
+        import pgserver
+    except ImportError as exc:
+        raise PostgresUnavailable(NO_POSTGRES_MESSAGE) from exc
 
     # pgserver's cleanup() only stops the server; the ~50 MB data dir is ours to remove.
     pgdata = tempfile.mkdtemp(prefix="bdpg-tests-")
     server = pgserver.get_server(pgdata)
+
+    def cleanup() -> None:
+        server.cleanup()
+        shutil.rmtree(pgdata, ignore_errors=True)
+
+    return server, cleanup
+
+
+@pytest.fixture(scope="session")
+def pg_server():
+    try:
+        server, cleanup = open_postgres(os.environ, _start_pgserver)
+    except PostgresUnavailable as exc:
+        pytest.exit(str(exc), returncode=3)  # one clear stop, not hundreds of identical errors
     try:
         yield server
     finally:
-        server.cleanup()
-        shutil.rmtree(pgdata, ignore_errors=True)
+        cleanup()
 
 
 @pytest.fixture
 def pg_dsn(pg_server) -> str:
     """DSN of a brand-new database with db/schema.sql loaded (one per test)."""
-    name = f"bd_test_{next(_db_counter)}"
-    admin = psycopg2.connect(pg_server.get_uri())
-    admin.autocommit = True
-    try:
-        admin.cursor().execute(f"CREATE DATABASE {name}")
-        dsn = pg_server.get_uri(database=name)
-        loader = psycopg2.connect(dsn)
-        try:
-            with loader, loader.cursor() as cur:  # `with conn` commits; it does not close
-                cur.execute((REPO_ROOT / "db" / "schema.sql").read_text(encoding="utf-8"))
-        finally:
-            loader.close()
+    with temporary_database(pg_server) as dsn:
         yield dsn
-        admin.cursor().execute(f"DROP DATABASE {name} WITH (FORCE)")
-    finally:
-        admin.close()
 
 
 @pytest.fixture

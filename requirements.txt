@@ -18,6 +18,18 @@ uvicorn>=0.29,<1
 celery[redis]>=5.4,<6
 # Run log + registry sync: Postgres driver (fetch_runs, datasets).
 psycopg2-binary>=2.9,<3
+# Cleaning framework: the CSV Doctor-derived profiler / Health Score (clean/quality.py) runs on
+# pandas, exactly as upstream does. Only the quality scorer uses it; the clean() path is stdlib.
+# <3 because pandas 3 changes string dtypes the ported type rules rely on (untested).
+pandas>=2.1,<3
+# Snapshot engine: writes each snapshot as a Parquet file with an explicit, typed schema (date32,
+# timestamp, int64, float64 ...), so the file round-trips the cleaned records exactly. Chosen over
+# letting DuckDB write the file because the schema, nulls and file metadata stay under our control.
+# Bounds = the version tested (26.0.1); older/newer majors were not tried.
+pyarrow>=26,<27
+# Public API + dataset pages: reads the latest snapshot's Parquet file IN PLACE (filters, cursor
+# pagination, CSV streaming) - no second database to load rows into. Tested on 2.0.1.
+duckdb>=2.0,<3
 
 # --- dev / test --------------------------------------------------------------
 pytest>=8.0,<10
@@ -29,5 +41,10 @@ httpx>=0.27,<1
 pglast>=7,<9
 # Freezes the clock so the test can prove a Beat entry fires at its cron time.
 freezegun>=1.5,<2
-# Real throwaway Postgres for the run-log / registry-sync / admin-endpoint tests (no mocked DB).
-pgserver>=0.1.4,<1
+# A private local Postgres for the tests when TEST_DATABASE_URL is not set (see tests/pg_support.py).
+# Skipped on 3.13: the release installed and tested here (0.1.4) was published as a cp312 wheel and a
+# cp313 one could not be confirmed, so a 3.13 install must not depend on it. There the tests use
+# TEST_DATABASE_URL, which is how CI runs them on every Python version.
+pgserver>=0.1.4,<1; python_version < "3.13"
+# Linter run by CI (`ruff check src tests scripts`); rule selection lives in pyproject.toml.
+ruff>=0.6,<1

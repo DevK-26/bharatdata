@@ -9,6 +9,9 @@ venv/
 # Secrets — never commit a real .env (the data.gov.in API key lives there)
 .env
 
+# Build instructions for the coding assistant: working notes, not part of the published repository
+CLAUDE.md
+
 # Raw zone: fetched payloads are data, not code. Kept on disk / in backups,
 # never in git. The directory itself is tracked via .gitkeep.
 data/raw/*
