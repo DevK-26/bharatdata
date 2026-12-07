@@ -8,6 +8,14 @@
 # station per pollutant). Confirm against the live resource before VERIFIED.
 # Types below are CLEANED types; the source delivers values as strings and
 # uses "NA" for missing readings.
+#
+# TODO_VERIFY: `aqi` and `aqi_category` were added in Phase 2 so the connector can
+# normalise AQI category strings. The commonly published pollutant feed may NOT carry
+# them per row; if the live resource lacks them, every record gets a visible
+# `missing_field` issue (never silent nulls) and the columns should be dropped or
+# computed in a deliberate, documented step. `last_update` is a naive local timestamp
+# as published (believed IST); no time zone is attached.
+# `published: true` = in scope for the public API / dataset pages (Phase 2 scope decision).
 slug: realtime-aqi-by-station
 title: Real-time Air Quality by Station
 description: >-
@@ -32,6 +40,9 @@ expected_schema:
   pollutant_min: float
   pollutant_max: float
   pollutant_avg: float
+  aqi: integer           # TODO_VERIFY: see note above
+  aqi_category: string   # TODO_VERIFY: see note above
+published: true
 licence: GODL-India
 attribution: >-
   Data: Central Pollution Control Board (CPCB), Ministry of Environment,

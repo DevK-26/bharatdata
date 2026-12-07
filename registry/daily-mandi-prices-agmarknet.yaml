@@ -10,6 +10,7 @@
 # resource. It must be confirmed against one live response (column names,
 # casing, and whether prices arrive as strings) before VERIFIED is set.
 # Types below are the CLEANED types; the source delivers most values as strings.
+# `published: true` = in scope for the public API / dataset pages (Phase 2 scope decision).
 slug: daily-mandi-prices-agmarknet
 title: Daily Mandi Prices (Agmarknet)
 description: >-
@@ -36,6 +37,7 @@ expected_schema:
   min_price: float      # Rs per quintal
   max_price: float      # Rs per quintal
   modal_price: float    # Rs per quintal
+published: true
 licence: GODL-India
 attribution: >-
   Data: Directorate of Marketing and Inspection (Agmarknet), Ministry of
