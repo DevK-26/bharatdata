@@ -1,0 +1,198 @@
+# Canonical Indian states and union territories: 28 states + 8 UTs.
+#
+# STATUS: compiled by hand from general knowledge of the current administrative
+# map; NOT yet cross-checked against an official list.
+# TODO_VERIFY: compare against the Ministry of Home Affairs / LGD (Local
+# Government Directory, lgdirectory.gov.in) state list before Phase C and set
+# verified_against below. Also re-check after any reorganisation.
+#
+# Matching ignores case, punctuation and spacing and treats "&" as "and", so
+# "M.P.", "m p" and "MP" are the same key. Every alias is explicit data: there is
+# no fuzzy matching, so a name that is not listed here is reported as unknown
+# rather than guessed. An alias key may belong to exactly one state (a test and
+# the loader both enforce this).
+#
+# alias kinds -> fix-list rule:
+#   abbreviation -> state_abbreviation_expanded
+#   renamed      -> state_renamed          (old official name, or a merger)
+#   variant      -> state_name_normalised  (another accepted way to write the current name)
+#   misspelling  -> state_spelling_corrected
+verified_against: TODO_VERIFY
+as_of: "knowledge compiled 2026-12; 28 states + 8 UTs"
+states:
+  - name: Andhra Pradesh
+    kind: state
+    aliases:
+      - {alias: AP, kind: abbreviation}
+      - {alias: A.P., kind: abbreviation}
+  - name: Arunachal Pradesh
+    kind: state
+    aliases:
+      - {alias: AR, kind: abbreviation}
+  - name: Assam
+    kind: state
+    aliases:
+      - {alias: AS, kind: abbreviation}
+  - name: Bihar
+    kind: state
+    aliases:
+      - {alias: BR, kind: abbreviation}
+  - name: Chhattisgarh
+    kind: state
+    aliases:
+      - {alias: CG, kind: abbreviation}
+      - {alias: Chattisgarh, kind: misspelling}
+      - {alias: Chhatisgarh, kind: misspelling}
+      - {alias: Chhattishgarh, kind: misspelling}
+  - name: Goa
+    kind: state
+    aliases:
+      - {alias: GA, kind: abbreviation}
+  - name: Gujarat
+    kind: state
+    aliases:
+      - {alias: GJ, kind: abbreviation}
+  - name: Haryana
+    kind: state
+    aliases:
+      - {alias: HR, kind: abbreviation}
+  - name: Himachal Pradesh
+    kind: state
+    aliases:
+      - {alias: HP, kind: abbreviation}
+  - name: Jharkhand
+    kind: state
+    aliases:
+      - {alias: JH, kind: abbreviation}
+  - name: Karnataka
+    kind: state
+    aliases:
+      - {alias: KA, kind: abbreviation}
+  - name: Kerala
+    kind: state
+    aliases:
+      - {alias: KL, kind: abbreviation}
+  - name: Madhya Pradesh
+    kind: state
+    aliases:
+      - {alias: MP, kind: abbreviation}
+      - {alias: M.P., kind: abbreviation}
+  - name: Maharashtra
+    kind: state
+    aliases:
+      - {alias: MH, kind: abbreviation}
+  - name: Manipur
+    kind: state
+    aliases:
+      - {alias: MN, kind: abbreviation}
+  - name: Meghalaya
+    kind: state
+    aliases:
+      - {alias: ML, kind: abbreviation}
+  - name: Mizoram
+    kind: state
+    aliases:
+      - {alias: MZ, kind: abbreviation}
+  - name: Nagaland
+    kind: state
+    aliases:
+      - {alias: NL, kind: abbreviation}
+  - name: Odisha
+    kind: state
+    aliases:
+      - {alias: Orissa, kind: renamed}   # renamed 2011
+      - {alias: OD, kind: abbreviation}
+      - {alias: OR, kind: abbreviation}
+  - name: Punjab
+    kind: state
+    aliases:
+      - {alias: PB, kind: abbreviation}
+  - name: Rajasthan
+    kind: state
+    aliases:
+      - {alias: RJ, kind: abbreviation}
+  - name: Sikkim
+    kind: state
+    aliases:
+      - {alias: SK, kind: abbreviation}
+  - name: Tamil Nadu
+    kind: state
+    aliases:
+      - {alias: TN, kind: abbreviation}
+      - {alias: Tamilnadu, kind: misspelling}
+  - name: Telangana
+    kind: state
+    aliases:
+      - {alias: TS, kind: abbreviation}
+      - {alias: TG, kind: abbreviation}
+      - {alias: Telengana, kind: misspelling}
+  - name: Tripura
+    kind: state
+    aliases:
+      - {alias: TR, kind: abbreviation}
+  - name: Uttar Pradesh
+    kind: state
+    aliases:
+      - {alias: UP, kind: abbreviation}
+      - {alias: U.P., kind: abbreviation}
+  - name: Uttarakhand
+    kind: state
+    aliases:
+      - {alias: Uttaranchal, kind: renamed}   # renamed 2007
+      - {alias: UK, kind: abbreviation}
+      - {alias: UA, kind: abbreviation}
+  - name: West Bengal
+    kind: state
+    aliases:
+      - {alias: WB, kind: abbreviation}
+      - {alias: W.B., kind: abbreviation}
+      - {alias: Paschim Banga, kind: variant}
+  # --- union territories ---
+  - name: Andaman and Nicobar Islands
+    kind: union_territory
+    aliases:
+      - {alias: A&N Islands, kind: abbreviation}
+      - {alias: Andaman & Nicobar, kind: variant}
+      - {alias: Andaman and Nicobar, kind: variant}
+      - {alias: AN, kind: abbreviation}
+  - name: Chandigarh
+    kind: union_territory
+    aliases:
+      - {alias: CH, kind: abbreviation}
+  - name: Dadra and Nagar Haveli and Daman and Diu
+    kind: union_territory
+    aliases:
+      # Merged into one UT in January 2020; older data lists the two separately.
+      - {alias: Dadra and Nagar Haveli, kind: renamed}
+      - {alias: Daman and Diu, kind: renamed}
+      - {alias: Daman & Diu, kind: renamed}
+      - {alias: DNHDD, kind: abbreviation}
+      - {alias: DD, kind: abbreviation}
+      - {alias: DN, kind: abbreviation}
+  - name: Delhi
+    kind: union_territory
+    aliases:
+      - {alias: NCT of Delhi, kind: variant}
+      - {alias: National Capital Territory of Delhi, kind: variant}
+      - {alias: Delhi NCT, kind: variant}
+      - {alias: DL, kind: abbreviation}
+  - name: Jammu and Kashmir
+    kind: union_territory
+    aliases:
+      - {alias: JK, kind: abbreviation}
+      - {alias: J&K, kind: abbreviation}
+      - {alias: J and K, kind: abbreviation}
+  - name: Ladakh
+    kind: union_territory
+    aliases:
+      - {alias: LA, kind: abbreviation}
+  - name: Lakshadweep
+    kind: union_territory
+    aliases:
+      - {alias: LD, kind: abbreviation}
+      - {alias: Laccadive Islands, kind: renamed}
+  - name: Puducherry
+    kind: union_territory
+    aliases:
+      - {alias: Pondicherry, kind: renamed}   # renamed 2006
+      - {alias: PY, kind: abbreviation}

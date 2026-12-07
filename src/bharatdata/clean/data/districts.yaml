@@ -1,0 +1,63 @@
+# Canonical district reference, keyed by canonical state name.
+#
+# COVERAGE: PARTIAL, on purpose. This is NOT a complete list of Indian
+# districts and must not be read as one. It holds only the states/districts that
+# the golden-test fixtures exercise, plus a few well-known renames, so the
+# lookup structure and the normaliser are proven. More districts are DATA
+# additions to this file — no code change — one state block at a time.
+#
+# TODO_VERIFY: every entry was written from general knowledge, not copied from
+# an official register. Before Phase C, replace/extend from the Local
+# Government Directory (LGD, lgdirectory.gov.in) and record its version here.
+#
+# Per state:
+#   coverage: partial | complete   ("complete" only after checking against LGD;
+#                                   no state is marked complete today)
+#   districts: [{name: <current official name>, aliases: [<old/variant name>, ...]}]
+# Matching ignores case, punctuation and spacing. A district alias is a
+# deliberate rename (-> rule district_renamed); anything not listed is reported
+# as district_unknown and passed through, never guessed.
+verified_against: TODO_VERIFY
+states:
+  Uttar Pradesh:
+    coverage: partial
+    districts:
+      - {name: Lucknow}
+      - {name: Kanpur Nagar, aliases: [Kanpur]}
+      - {name: Varanasi}
+      - {name: Agra}
+      - {name: Prayagraj, aliases: [Allahabad]}   # renamed 2018
+  Maharashtra:
+    coverage: partial
+    districts:
+      - {name: Pune}
+      - {name: Nashik}
+      - {name: Nagpur}
+  Punjab:
+    coverage: partial
+    districts:
+      - {name: Ludhiana}
+      - {name: Amritsar}
+  Karnataka:
+    coverage: partial
+    districts:
+      - {name: Bengaluru Urban, aliases: [Bangalore Urban, Bangalore]}   # renamed 2014
+      - {name: Mysuru, aliases: [Mysore]}                                 # renamed 2014
+  Haryana:
+    coverage: partial
+    districts:
+      - {name: Gurugram, aliases: [Gurgaon]}   # renamed 2016
+  Odisha:
+    coverage: partial
+    districts:
+      - {name: Khordha, aliases: [Khurda]}
+      - {name: Cuttack}
+  Delhi:
+    coverage: partial
+    districts:
+      - {name: New Delhi}
+      - {name: South Delhi}
+  Tamil Nadu:
+    coverage: partial
+    districts:
+      - {name: Chennai}
