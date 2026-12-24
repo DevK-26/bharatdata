@@ -134,12 +134,16 @@ CREATE TABLE snapshots (
     parquet_path        text        NOT NULL CHECK (btrim(parquet_path) <> ''),
     -- The fetch that produced the raw input; NULL if that log row was later pruned.
     fetch_run_id        bigint      REFERENCES fetch_runs (id) ON DELETE SET NULL,
-    created_at          timestamptz NOT NULL DEFAULT now()
+    created_at          timestamptz NOT NULL DEFAULT now(),
+    -- true = illustrative SAMPLE data loaded by `python -m bharatdata.seed`, NOT fetched from data.gov.in.
+    -- Every API response and dataset page that serves such a snapshot says so. Real ingest never sets it.
+    is_sample           boolean     NOT NULL DEFAULT false
 );
 
 COMMENT ON TABLE  snapshots IS 'Metadata for versions of cleaned data; the data itself is Parquet at parquet_path.';
 COMMENT ON COLUMN snapshots.content_hash IS 'SHA-256 (hex) of the cleaned data. The application creates a snapshot only when this differs from the dataset''s latest one.';
 COMMENT ON COLUMN snapshots.parquet_path IS 'Path of the Parquet file, relative to the clean-zone root.';
+COMMENT ON COLUMN snapshots.is_sample IS 'true = illustrative sample data (python -m bharatdata.seed), not government data; labelled as such in every response.';
 
 -- Deliberately NOT unique on (dataset_id, content_hash): data may legitimately
 -- return to an earlier state (A -> B -> A). "Changed" means "differs from the

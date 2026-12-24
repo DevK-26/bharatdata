@@ -58,8 +58,9 @@ def dataset_csv(
         chunks = query.iter_csv(snapshots.resolve_parquet_path(root, latest.parquet_path), entry.expected_schema)
     except SNAPSHOT_READ_ERRORS as exc:
         raise snapshot_unavailable(entry.slug, exc) from exc
+    label = "-SAMPLE" if latest.is_sample else ""  # a sample file must not be mistakable for real data once saved
     headers = {
-        "Content-Disposition": f'attachment; filename="{entry.slug}-{latest.id}.csv"',
+        "Content-Disposition": f'attachment; filename="{entry.slug}{label}-{latest.id}.csv"',
         "X-Content-Type-Options": "nosniff",
         # Provenance travels with the file too (headers are ASCII-folded; the JSON API has the exact text).
         "X-Licence": entry.licence,
@@ -67,6 +68,7 @@ def dataset_csv(
         "X-Attribution": _ascii_header(entry.attribution),
         "X-Snapshot-Id": str(latest.id),
         "X-Snapshot-Hash": latest.content_hash,
+        "X-Sample-Data": "true" if latest.is_sample else "false",
     }
     return StreamingResponse(chunks, media_type="text/csv; charset=utf-8", headers=headers)
 

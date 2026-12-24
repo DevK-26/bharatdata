@@ -65,7 +65,7 @@ reader -> Caddy (HTTPS) -> API -> Postgres (which snapshot is latest?) -> DuckDB
 | Run log | `src/bharatdata/ingest/runlog.py`, table `fetch_runs` | One row per fetch attempt: `running` (committed before any network call), then `succeeded` with the raw paths and counts, or `failed` with the error text |
 | Cleaning framework | `src/bharatdata/clean/` | Pure coercers (dates, numbers, identifiers, states), canonical state and district reference data, the per-dataset `clean()` contract, the fix list, and the Health Score. One module per dataset under `clean/connectors/` |
 | Snapshot engine | `src/bharatdata/store/` | The content hash, the typed Parquet writer, and the rule "a new snapshot only when the cleaned data changed" |
-| Read API and pages | `src/bharatdata/api/` | FastAPI: the public JSON API under `/v1`, server-rendered dataset pages and CSV downloads, `/health`, and a token-guarded run-log endpoint |
+| Read API and pages | `src/bharatdata/api/` | FastAPI: the public JSON API under `/v1`, server-rendered dataset pages and CSV downloads, `/health`, a per-client rate limit, CORS for browsers, and a token-guarded run-log endpoint |
 | Catalogue database | `db/schema.sql` | Postgres tables `datasets`, `fetch_runs`, `snapshots`, `users`, `api_keys` |
 | Edge | `deploy/caddy/`, `docker-compose.yml` | Caddy terminates HTTPS and is the only published port; Redis carries the task queue |
 
@@ -177,7 +177,7 @@ message. The admin endpoint is closed (503) unless a token is configured.
 | `GET /v1/datasets/{slug}/rows` | rows of the latest snapshot: `limit`, opaque `cursor`, `from`/`to` on the dataset's date column, exact case-insensitive filters on string columns; an unknown parameter is a 422, never ignored |
 | `GET /v1/datasets/{slug}/snapshots` | the version history, newest first |
 | `GET /datasets/{slug}` and `/datasets/{slug}.csv` | a server-rendered page (escaped, with a strict content security policy) and the whole latest snapshot as CSV, streamed |
-| `GET /health` | liveness |
+| `GET /health` | liveness plus per-dependency status (`ok` or `degraded`; always HTTP 200) |
 | `GET /admin/fetch-runs` | the run log, newest first, with the `X-Admin-Token` header |
 
 Cursors are keyset-based on the row position within one immutable file and pin the snapshot they were issued for, so a
@@ -193,7 +193,7 @@ newer snapshot arriving during a walk never shifts the pages.
   variants, was written from general knowledge and is marked `verified_against: TODO_VERIFY` until it is checked
   against an official source. District lists cover only some states, so a district outside the list is flagged
   `district_unknown` rather than corrected.
-* **Not built.** API keys and rate limits (the tables exist, nothing uses them), a response cache, a Parquet download,
+* **Not built.** API keys (the tables exist, nothing uses them), a response cache, a Parquet download,
   search, and a website beyond the server-rendered page. The Health Score and the fix list are computed on every run
   and summarised in the task result; they are not stored or displayed yet.
 * **Performance is only measured locally.** The API creates a new DuckDB database and a new Postgres connection for

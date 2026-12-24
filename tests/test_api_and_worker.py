@@ -18,10 +18,17 @@ from bharatdata.api.main import app
 from bharatdata.ingest.worker import fetch_dataset_task
 
 
-def test_health_endpoint():
+def test_health_endpoint(monkeypatch):
+    """Nothing configured (no database, no Redis): the process is alive, so 200, and the body says what is missing.
+    The per-dependency cases (down, empty, degraded, healthy) are in tests/test_degraded_mode.py."""
+    monkeypatch.delenv("DATABASE_URL", raising=False)
     response = TestClient(app).get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "service": "bharatdata-api", "version": __version__}
+    assert response.json() == {
+        "status": "degraded", "service": "bharatdata-api", "version": __version__,
+        "dependencies": {"database": "not_configured", "redis": "not_configured"},
+        "rate_limit": {"backend": "disabled", "per_minute": None},
+    }
 
 
 def test_openapi_lists_exactly_the_documented_routes():

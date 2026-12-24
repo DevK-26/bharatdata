@@ -16,6 +16,7 @@ dependencies = [
     "fastapi>=0.110,<1",
     "uvicorn>=0.29,<1",
     "celery[redis]>=5.4,<6",
+    "redis>=5,<9",
     "psycopg2-binary>=2.9,<3",
     "pandas>=2.1,<3",
     "pyarrow>=26,<27",
@@ -47,6 +48,8 @@ where = ["src"]
 [tool.setuptools.package-data]
 # Canonical state/district reference data is loaded from these files at runtime.
 "bharatdata.clean" = ["data/*.yaml"]
+# The sample snapshots `python -m bharatdata.seed` loads (labelled illustrative data, not government data).
+"bharatdata" = ["sample_data/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

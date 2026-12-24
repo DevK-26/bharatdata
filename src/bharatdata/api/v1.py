@@ -138,8 +138,8 @@ def get_rows(
 
     common = models.provenance(entry)
     if snapshot is None:  # nothing has been fetched and cleaned yet: an honest, empty answer
-        return models.RowsResponse(**common, dataset=entry.slug, snapshot=None, count=0, limit=limit,
-                                   next_cursor=None, rows=[])
+        return models.RowsResponse(**common, dataset=entry.slug, snapshot=None, data_notice=None, count=0,
+                                   limit=limit, next_cursor=None, rows=[])
     try:
         path = snapshots.resolve_parquet_path(root, snapshot.parquet_path)
         page = query.query_rows(path, entry.expected_schema, row_filter, limit=limit, after=after)
@@ -147,7 +147,7 @@ def get_rows(
         raise snapshot_unavailable(entry.slug, exc) from exc
     next_cursor = cursors.encode_rows(snapshot.id, page.next_after, fingerprint) if page.next_after is not None else None
     return models.RowsResponse(
-        **common, dataset=entry.slug, snapshot=models.snapshot_info(snapshot),
+        **common, dataset=entry.slug, snapshot=models.snapshot_info(snapshot), data_notice=models.notice_for(snapshot),
         count=len(page.rows), limit=limit, next_cursor=next_cursor, rows=page.rows,
     )
 

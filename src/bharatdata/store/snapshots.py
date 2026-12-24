@@ -39,7 +39,7 @@ from bharatdata.store.content import HASH_FORMAT, prepare
 CLEAN_DIR_ENV = "BHARATDATA_CLEAN_DIR"
 DEFAULT_CLEAN_DIR = Path("data/clean")
 _STAMP = "%Y%m%dT%H%M%S.%fZ"
-_COLUMNS = "id, dataset_id, content_hash, row_count, parquet_path, fetch_run_id, created_at"
+_COLUMNS = "id, dataset_id, content_hash, row_count, parquet_path, fetch_run_id, created_at, is_sample"
 
 
 class SnapshotError(Exception):
@@ -55,6 +55,7 @@ class Snapshot:
     parquet_path: str  # relative to the clean-zone root
     fetch_run_id: int | None
     created_at: datetime
+    is_sample: bool = False  # illustrative sample data (bharatdata.seed), never fetched from the source
 
     @classmethod
     def from_row(cls, row: Sequence[Any]) -> "Snapshot":
@@ -109,6 +110,7 @@ def create_snapshot_if_changed(
     fetch_run_id: int | None = None,
     clean_dir: str | Path | None = None,
     allow_empty: bool = False,
+    is_sample: bool = False,
     now: Callable[[], datetime] = _utcnow,
 ) -> SnapshotResult:
     """Snapshot ``records`` for ``entry`` unless they equal the dataset's latest snapshot.
@@ -118,6 +120,10 @@ def create_snapshot_if_changed(
     ``allow_empty``: an upstream glitch that returns nothing must not replace good data with an
     empty "latest" version. The function owns the transaction — the connection must be idle (no
     uncommitted work), and it is committed (or rolled back on any failure) before returning.
+
+    ``is_sample`` marks the new snapshot as illustrative sample data (only ``bharatdata.seed`` sets it). It
+    is recorded on a NEW snapshot only: if the data equals the latest snapshot nothing is written, so an
+    existing snapshot's label is never changed here.
     """
     if conn.info.transaction_status != psycopg2.extensions.TRANSACTION_STATUS_IDLE:
         raise SnapshotError("the connection has an open transaction; commit or roll back before snapshotting")
@@ -145,11 +151,11 @@ def create_snapshot_if_changed(
             target = resolve_parquet_path(clean_dir, relative)
             cur.execute(
                 f"""
-                INSERT INTO snapshots (dataset_id, content_hash, row_count, parquet_path, fetch_run_id)
-                VALUES (%s, %s, %s, %s, %s)
+                INSERT INTO snapshots (dataset_id, content_hash, row_count, parquet_path, fetch_run_id, is_sample)
+                VALUES (%s, %s, %s, %s, %s, %s)
                 RETURNING {_COLUMNS}
                 """,
-                (dataset_id, content.content_hash, content.row_count, relative, fetch_run_id),
+                (dataset_id, content.content_hash, content.row_count, relative, fetch_run_id, is_sample),
             )
             snapshot = Snapshot.from_row(cur.fetchone())
             parquet.write_snapshot_file(
@@ -230,6 +236,33 @@ def count_snapshots(conn, dataset_id: int) -> int:
 
 
 # --- integrity -----------------------------------------------------------------
+
+def restore_snapshot_file(
+    snapshot: Snapshot, entry: DatasetEntry, records: Sequence[Mapping[str, Any]], clean_dir: str | Path | None = None
+) -> bool:
+    """Write a snapshot's Parquet file again when it is gone from disk; True if a file was written.
+
+    For hosts whose disk is ephemeral (the free web tier): the catalogue row survives a restart, the file does
+    not. The records must hash to exactly ``snapshot.content_hash`` (``SnapshotError`` otherwise, nothing
+    written), so what comes back is byte-for-byte the same DATA the row promises, never a lookalike. An existing
+    file is left alone (files are immutable, and a corrupt one is for ``verify_snapshot_file`` to report).
+    """
+    target = resolve_parquet_path(clean_dir, snapshot.parquet_path)
+    if target.exists():
+        return False
+    content = prepare(records, entry.expected_schema)
+    if content.content_hash != snapshot.content_hash:
+        raise SnapshotError(
+            f"snapshot {snapshot.id}: the records hash to {content.content_hash}, not the {snapshot.content_hash} "
+            "the catalogue recorded; refusing to write a different dataset under this snapshot's name"
+        )
+    parquet.write_snapshot_file(
+        target, content.records, entry.expected_schema,
+        metadata={"slug": entry.slug, "content_hash": content.content_hash,
+                  "hash_format": HASH_FORMAT, "row_count": content.row_count},
+    )
+    return True
+
 
 def verify_snapshot_file(snapshot: Snapshot, entry: DatasetEntry, clean_dir: str | Path | None = None) -> None:
     """Re-read a snapshot's Parquet file and check it still hashes to ``snapshot.content_hash``.

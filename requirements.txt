@@ -16,6 +16,9 @@ fastapi>=0.110,<1
 uvicorn>=0.29,<1
 # Ingest worker: task queue on the Redis broker (same pattern as CSV Doctor).
 celery[redis]>=5.4,<6
+# API: the per-client rate limit counts in Redis when REDIS_URL is set (api/ratelimit.py) and the /health probe pings
+# it. Already pulled in by celery[redis]; named here because the API imports it directly. Version 8.1 is the one tested.
+redis>=5,<9
 # Run log + registry sync: Postgres driver (fetch_runs, datasets).
 psycopg2-binary>=2.9,<3
 # Cleaning framework: the CSV Doctor-derived profiler / Health Score (clean/quality.py) runs on

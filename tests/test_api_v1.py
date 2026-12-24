@@ -551,7 +551,7 @@ def test_snapshot_history_lists_every_version_newest_first(client, seeded):
 
 def test_snapshot_entries_expose_no_server_paths(client, seeded):
     body = client.get(f"/v1/datasets/{MANDI}/snapshots").json()
-    assert all(set(s) == {"id", "content_hash", "row_count", "created_at", "is_latest"} for s in body["snapshots"])
+    assert all(set(s) == {"id", "content_hash", "row_count", "created_at", "is_sample", "is_latest"} for s in body["snapshots"])
     assert "parquet" not in json.dumps(body) and str(seeded.mandi[0].parquet_path) not in json.dumps(body)
 
 

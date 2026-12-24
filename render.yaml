@@ -1,0 +1,53 @@
+# Render Blueprint: the API on Render's free tier, with Neon (Postgres) and Upstash (Redis) as the managed services.
+#
+# This file defines ONE service on purpose. The ingest worker, the scheduler (beat) and Caddy stay on the
+# Oracle VM stack (docker-compose.yml): Render's free tier has no background workers, and a free web service
+# sleeps after idle time. Postgres and Redis are NOT created here: they live at Neon and Upstash, and their
+# connection strings are pasted into the Render dashboard (`sync: false` = Render asks for the value when the
+# Blueprint is first applied and never reads it from this file). No secret belongs in this repository.
+#
+# What is NOT verified: this file has never been applied to a Render account (see README, "Free-tier deploy").
+services:
+  - type: web
+    name: bharatdata-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # Always answers 200 while the process is up; the BODY says ok or degraded per dependency (api/health.py).
+    # A down database therefore degrades the service instead of putting Render's health check into a restart loop.
+    healthCheckPath: /health
+    envVars:
+      # --- secrets: pasted in the Render dashboard, never committed --------------------------------------------
+      # Neon: use the POOLED connection string (host contains "-pooler"), with ?sslmode=require.
+      - key: DATABASE_URL
+        sync: false
+      # Upstash: the TLS URL, starting rediss:// . Optional: delete this entry (or leave it empty) and the rate
+      # limit counts in memory instead; /health reports redis as not_configured.
+      - key: REDIS_URL
+        sync: false
+
+      # --- the data directories: the container's own (EPHEMERAL) disk -----------------------------------------
+      # Wiped on every restart and deploy. Snapshot files are written back from the database on boot
+      # (BHARATDATA_SEED_ON_START). The API only reads BHARATDATA_CLEAN_DIR; RAW is set for parity with the
+      # Oracle stack and stays empty here, since nothing on this service fetches data.
+      - key: BHARATDATA_RAW_DIR
+        value: /data/raw
+      - key: BHARATDATA_CLEAN_DIR
+        value: /data/clean
+
+      # --- behaviour --------------------------------------------------------------------------------------------
+      # Write the sample snapshot files back to the ephemeral disk at boot (never blocks start-up).
+      - key: BHARATDATA_SEED_ON_START
+        value: "1"
+      # Render's proxy is one trusted hop in front of the API: count the rate limit per real client address.
+      - key: BHARATDATA_TRUSTED_PROXY_HOPS
+        value: "1"
+      # Requests per minute per client; 0 turns the limit off.
+      - key: BHARATDATA_RATE_LIMIT_PER_MINUTE
+        value: "120"
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      # PORT is not set here: Render provides it and the container binds it (python -m bharatdata.serve).
+      # BHARATDATA_ADMIN_TOKEN is deliberately absent: the admin API stays disabled (it answers 503) on this
+      # deployment, and there is no ingest here for it to report on.

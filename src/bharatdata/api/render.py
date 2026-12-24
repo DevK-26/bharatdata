@@ -12,6 +12,7 @@ from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 from typing import Any
 
+from bharatdata.api.models import SAMPLE_NOTICE
 from bharatdata.registry import DatasetEntry
 from bharatdata.store.query import csv_cell
 from bharatdata.store.snapshots import Snapshot
@@ -31,6 +32,7 @@ th{background:#f6f8fa;position:sticky;top:0}td.num{text-align:right;font-variant
 dt{font-weight:600;margin-top:.8rem}dd{margin:0}
 .notice{margin-top:1.2rem;padding:.7rem 1rem;background:#fff8e1;border:1px solid #f0d98c;border-radius:6px}
 .muted{color:#57606a}
+.sample{margin:1rem 0;padding:.8rem 1rem;background:#ffebe9;border:2px solid #cf222e;border-radius:6px;color:#82071e}
 """
 
 
@@ -74,6 +76,10 @@ def render_dataset_page(
 ) -> str:
     """The dataset page: title, freshness, the first rows, a CSV link, source / licence / attribution."""
     columns = list(entry.expected_schema)
+    is_sample = snapshot is not None and snapshot.is_sample
+    sample = f'<p class="sample" role="note"><strong>{esc(SAMPLE_NOTICE)}</strong></p>' if is_sample else ""
+    title_prefix = "SAMPLE DATA: " if is_sample else ""
+    robots = '\n<meta name="robots" content="noindex">' if is_sample else ""  # sample values must not be indexed as data
     if snapshot is None:
         freshness = (
             '<p><strong>No data yet.</strong> This dataset has not been fetched and cleaned successfully, '
@@ -105,13 +111,14 @@ def render_dataset_page(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{esc(entry.title)} · BharatData</title>
-<meta name="description" content="{esc(entry.description)}">
+<title>{title_prefix}{esc(entry.title)} · BharatData</title>
+<meta name="description" content="{title_prefix}{esc(entry.description)}">{robots}
 <style>{_STYLE}</style>
 </head>
 <body>
 <main>
 <h1>{esc(entry.title)}</h1>
+{sample}
 <p class="lede">{esc(entry.description)}</p>
 <section>
 <h2>Freshness</h2>

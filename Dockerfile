@@ -1,5 +1,6 @@
 # One image for both Python services: `api` (uvicorn) and `ingest` (celery).
-# docker-compose.yml picks the command per service.
+# docker-compose.yml picks the command per service. On a host that supplies no command (Render), the default
+# CMD below runs the API on $PORT, or on 8000 when PORT is unset.
 FROM python:3.12-slim
 WORKDIR /app
 
@@ -26,4 +27,6 @@ RUN useradd --create-home --uid 1000 bharat \
 USER bharat
 
 EXPOSE 8000
-CMD ["uvicorn", "bharatdata.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# bharatdata.serve = uvicorn bharatdata.api.main:app on 0.0.0.0:${PORT:-8000}, plus the optional boot-time
+# sample-file restore (BHARATDATA_SEED_ON_START, off unless set). docker-compose.yml overrides this command.
+CMD ["python", "-m", "bharatdata.serve"]

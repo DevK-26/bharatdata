@@ -24,6 +24,20 @@ FIXTURE_RESOURCE_ID = "00000000-0000-0000-0000-000000000000"
 FIXTURE_URL_RE = re.compile(rf"^https://api\.data\.gov\.in/resource/{FIXTURE_RESOURCE_ID}(\?.*)?$")
 
 
+@pytest.fixture(autouse=True)
+def _rate_limit_off_by_default(monkeypatch):
+    """Tests hit endpoints hundreds of times from one address ("testclient"): the per-client limit is OFF unless
+    a test turns it on (tests/test_ratelimit.py), and its in-memory counters never leak from one test to the next."""
+    from bharatdata.api import ratelimit
+
+    monkeypatch.setenv(ratelimit.LIMIT_ENV, "0")
+    monkeypatch.delenv(ratelimit.PROXY_HOPS_ENV, raising=False)
+    monkeypatch.delenv(ratelimit.REDIS_URL_ENV, raising=False)
+    ratelimit.reset()
+    yield
+    ratelimit.reset()
+
+
 def make_entry(**overrides) -> DatasetEntry:
     """A valid, fetchable entry for a synthetic fixture dataset."""
     fields = dict(
@@ -118,6 +132,15 @@ def pg_server():
 def pg_dsn(pg_server) -> str:
     """DSN of a brand-new database with db/schema.sql loaded (one per test)."""
     with temporary_database(pg_server) as dsn:
+        yield dsn
+
+
+@pytest.fixture
+def pg_dsn_no_schema(pg_server, tmp_path) -> str:
+    """DSN of a brand-new, completely EMPTY database: no tables at all (what a fresh Neon project is)."""
+    nothing = tmp_path / "nothing.sql"
+    nothing.write_text("SELECT 1;\n", encoding="utf-8")
+    with temporary_database(pg_server, nothing) as dsn:
         yield dsn
 
 

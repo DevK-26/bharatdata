@@ -473,6 +473,8 @@ def running_api(dsn: str, clean_dir: Path, *, port: int | None = None, startup_s
         "BHARATDATA_REGISTRY_DIR": str(REGISTRY_DIR),
     }
     env.pop("BHARATDATA_ADMIN_TOKEN", None)
+    # A latency run fires hundreds of requests from one address: the per-client rate limit would turn them into 429s.
+    env["BHARATDATA_RATE_LIMIT_PER_MINUTE"] = "0"
     with tempfile.TemporaryFile() as log:
         proc = subprocess.Popen(
             [sys.executable, "-m", "uvicorn", "bharatdata.api.main:app", "--host", "127.0.0.1", "--port", str(port),

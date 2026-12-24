@@ -46,6 +46,9 @@ services:
       BHARATDATA_ADMIN_TOKEN: ${BHARATDATA_ADMIN_TOKEN:-}
       # Where the Parquet snapshots are read from: the volume `ingest` writes them to (below).
       BHARATDATA_CLEAN_DIR: /data/clean
+      # Caddy is one trusted proxy in front of the API: the rate limit counts the client address Caddy appends
+      # to X-Forwarded-For, not Caddy's own container address (which would put every visitor in one bucket).
+      BHARATDATA_TRUSTED_PROXY_HOPS: "1"
     volumes:
       # Read-only: the API only ever reads snapshots. It never touches the raw zone, so that volume is not mounted.
       - clean_data:/data/clean:ro

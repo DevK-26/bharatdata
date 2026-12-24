@@ -4,6 +4,10 @@ One small VM runs the whole stack with Docker Compose: Caddy (the only public do
 ingest worker, the scheduler (beat), Postgres and Redis. This guide takes you from an empty VM to a running stack,
 shows how updates ship, and how to back up and restore it.
 
+> **Looking for the free hosted path (Render + Neon + Upstash)?** That is a different, smaller deployment with its own
+> limits (no ingest worker, no scheduler, sample data only): see
+> [Free-tier deploy](../README.md#free-tier-deploy-render--neon--upstash) in the README. This guide is the Oracle VM path.
+
 > **Read this first.** Nothing in this guide has been run against a real VM, a real Docker host or GitHub Actions.
 > The configuration is covered by tests that read the files, and the shell scripts were run under stubs (see
 > [What has and has not been verified](#what-has-and-has-not-been-verified)). The first real `docker compose up` is
@@ -26,7 +30,7 @@ shows how updates ship, and how to back up and restore it.
 | `ingest` | Celery worker: fetch, raw zone, clean, snapshot | no |
 | `beat` | Celery Beat: fires one fetch task per dataset, on the cron in its registry file. **Run exactly one**: two would double-fire every fetch | no |
 | `postgres` | catalogue, run log, snapshot metadata, users and API keys | no |
-| `redis` | task queue | no |
+| `redis` | task queue, and the API's rate-limit counters | no |
 
 Data lives in named Docker volumes (Compose prefixes each with the project name, so `docker volume ls` shows
 `bharatdata_raw_data` and so on):
@@ -42,7 +46,8 @@ Data lives in named Docker volumes (Compose prefixes each with the project name,
 **What a deployment serves today.** The API and the dataset pages work, but there is no data behind them yet: there is
 no data.gov.in API key and the registry's resource ids are unverified, so every scheduled fetch ends as a visible
 `failed` run ("not fetchable") and the two published datasets answer with an empty result ("No data yet"). That is
-deliberate: nothing is invented. The public API has no API keys and no rate limits yet, so anyone can call it.
+deliberate: nothing is invented. The public API has no API keys; it has one generous per-client rate limit (120 requests
+a minute by default, counted in Redis, see the table below) and answers `429` past it.
 
 ## Steps only the repository owner can do
 
@@ -144,8 +149,9 @@ substitution in `docker-compose.yml`; it is not copied wholesale into the contai
 | `POSTGRES_DB` | compose | no (default `bharatdata`) | The database name |
 | `DOMAIN` | compose, then Caddy | no (default `:80`) | `:80` serves plain HTTP on the VM's IP (fine for a first smoke test). A hostname such as `data.example.org` turns on automatic HTTPS, see [section 5](#5-https-with-a-real-domain) |
 | `DATA_GOV_IN_API_KEY` | ingest | needed for real data | Your personal data.gov.in key (owner step 4). Blank: every fetch fails with a clear message in the run log. The public sample key returns at most 10 records and is not enough |
-| `BHARATDATA_ADMIN_TOKEN` | api | no | Guards `GET /api/admin/fetch-runs`, sent as the `X-Admin-Token` header. Blank: the admin endpoint answers 503 (closed). Generate: `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`. There are no rate limits, so keep it long and random |
+| `BHARATDATA_ADMIN_TOKEN` | api | no | Guards `GET /api/admin/fetch-runs`, sent as the `X-Admin-Token` header. Blank: the admin endpoint answers 503 (closed). Generate: `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`. Keep it long and random: it is the only thing between the internet and the run log |
 | `BHARATDATA_RAW_DIR`, `BHARATDATA_CLEAN_DIR` | ingest (both), api (clean only) | no | Where the raw and clean zones live inside the containers: the mount points of the `raw_data` and `clean_data` volumes (`/data/raw`, `/data/clean`). Compose and the Dockerfile already set them; leave them alone |
+| `BHARATDATA_RATE_LIMIT_PER_MINUTE`, `BHARATDATA_TRUSTED_PROXY_HOPS`, `BHARATDATA_CORS_ORIGINS`, `BHARATDATA_DB_CONNECT_TIMEOUT` | api | no | Tuning, all optional. Requests per minute per client (default 120; `0` turns the limit off). How many proxies sit in front of the API: Compose sets `1` because Caddy appends the real client address to `X-Forwarded-For`; with `0` every visitor would share Caddy's address and one bucket. Browser origins allowed to read the API (default any: it is public and read-only, and credentials are never allowed). Seconds to wait for Postgres (default 10) |
 | `BHARATDATA_REGISTRY_DIR` | api, ingest, beat | no | Where the registry YAML files are read from. The image carries them at `./registry`; do not set this |
 | `DATABASE_URL`, `REDIS_URL` | *not read by Compose* | no | Compose builds these itself from the variables above. The lines in `.env.example` are for running the Python code outside Docker |
 
@@ -169,7 +175,7 @@ What is reachable (with `DOMAIN=:80`, from your own machine, `<host>` = the VM's
 
 | URL | Answers |
 |---|---|
-| `http://<host>/api/health` | liveness |
+| `http://<host>/api/health` | liveness plus the state of Postgres and Redis (always HTTP 200; read `status` in the body) |
 | `http://<host>/api/v1/datasets` and `.../v1/datasets/<slug>[/rows]` | the public JSON API |
 | `http://<host>/api/datasets/<slug>` and `.../<slug>.csv` | the server-rendered dataset page and CSV |
 | `http://<host>/api/docs` | the interactive API documentation |

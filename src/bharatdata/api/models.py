@@ -24,6 +24,13 @@ MAX_ROWS_LIMIT = 1000
 DEFAULT_SNAPSHOTS_LIMIT = 50
 MAX_SNAPSHOTS_LIMIT = 500
 
+# Shown (verbatim) wherever a response or page serves a snapshot with ``is_sample`` set. Sample data is
+# illustrative values loaded by ``python -m bharatdata.seed``; it must never be mistaken for government data.
+SAMPLE_NOTICE = (
+    "SAMPLE DATA: these are illustrative values loaded for demonstration, NOT data published by the "
+    "Government of India, and they must not be used or cited as such."
+)
+
 ColumnType = Literal["string", "integer", "float", "date", "datetime", "boolean"]
 
 
@@ -59,6 +66,9 @@ class SnapshotInfo(BaseModel):
     content_hash: str = Field(description="SHA-256 of the cleaned data of this version")
     row_count: int
     created_at: datetime = Field(description="When this version was created, i.e. when the data last changed")
+    is_sample: bool = Field(
+        description="True: illustrative SAMPLE data, not fetched from the government source and not real"
+    )
 
 
 class SnapshotListItem(SnapshotInfo):
@@ -81,6 +91,9 @@ class DatasetSummary(Attributed):
     refresh_cron: str = Field(description="How often the source is checked: 5-field cron, UTC")
     columns: list[Column]
     latest_snapshot: SnapshotInfo | None = Field(description="The current version; null before the first successful run")
+    data_notice: str | None = Field(
+        description="Non-null (a SAMPLE DATA warning) when the current version is sample data, not real data"
+    )
     last_checked_at: datetime | None = Field(
         description="When the source was last fetched and cleaned successfully (the data may be unchanged since)"
     )
@@ -101,6 +114,9 @@ class DatasetList(Attributed):
 class RowsResponse(Attributed):
     dataset: str
     snapshot: SnapshotInfo | None = Field(description="The version these rows come from; null if there is none yet")
+    data_notice: str | None = Field(
+        description="Non-null (a SAMPLE DATA warning) when these rows are sample data, not real data"
+    )
     count: int = Field(description="Rows in this page")
     limit: int
     next_cursor: str | None = Field(description="Pass as ?cursor= for the next page; null on the last page")
@@ -157,8 +173,13 @@ def columns_of(entry: DatasetEntry) -> list[Column]:
 def snapshot_info(snapshot: Snapshot) -> SnapshotInfo:
     return SnapshotInfo(
         id=snapshot.id, content_hash=snapshot.content_hash, row_count=snapshot.row_count,
-        created_at=snapshot.created_at,
+        created_at=snapshot.created_at, is_sample=snapshot.is_sample,
     )
+
+
+def notice_for(snapshot: Snapshot | None) -> str | None:
+    """The SAMPLE DATA warning for a snapshot that is sample data; None for real data or no snapshot."""
+    return SAMPLE_NOTICE if snapshot is not None and snapshot.is_sample else None
 
 
 def summary_of(entry: DatasetEntry, latest: Snapshot | None, last_checked_at: datetime | None) -> dict[str, Any]:
@@ -168,6 +189,7 @@ def summary_of(entry: DatasetEntry, latest: Snapshot | None, last_checked_at: da
         "sector": entry.sector, "ministry": entry.ministry, "refresh_cron": entry.refresh_cron,
         "columns": columns_of(entry),
         "latest_snapshot": snapshot_info(latest) if latest else None,
+        "data_notice": notice_for(latest),
         "last_checked_at": last_checked_at,
     }
 
