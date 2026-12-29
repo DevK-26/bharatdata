@@ -310,5 +310,8 @@ visitors share buckets: raise or disable `BHARATDATA_RATE_LIMIT_PER_MINUTE`); ho
 
 ## Licence and attribution
 
+The BharatData source code and documentation are released under the [MIT License](LICENSE).
+
 Datasets are republished under the Government Open Data License – India (GODL), with the attribution recorded in each
-registry entry. BharatData is not a Government of India product and is not endorsed by it.
+registry entry; the MIT licence does not cover the datasets. BharatData is not a Government of India product and is not
+endorsed by it.
