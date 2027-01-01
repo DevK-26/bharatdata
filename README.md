@@ -4,6 +4,13 @@
 
 **India's open government data, cleaned, versioned and served through a free API.**
 
+> **Status: pre-release, not deployed, SAMPLE data only.** No call to data.gov.in has ever been made: the API key is
+> pending and every dataset's `resource_id` is `TODO_VERIFY`. Everything the API serves today is illustrative **SAMPLE**
+> data, labelled as such in every response, page and CSV. It is not government data and must never be cited as such.
+>
+> **Scope: exactly two datasets:** `daily-mandi-prices-agmarknet` (daily wholesale mandi prices) and
+> `realtime-aqi-by-station` (air quality by monitoring station). Nothing else is published.
+
 > **Live site: `https://<your-domain>`** *(placeholder: nothing is deployed yet. This line is replaced with the real
 > address after the first deployment, see [docs/deploy.md](docs/deploy.md).)*
 
@@ -56,6 +63,7 @@ python scripts/demo_serve.py     # the API and pages on FIXTURE data: http://127
 you stop it. In a second terminal:
 
 ```bash
+curl "http://127.0.0.1:8000/"                       # service index: the two datasets, data mode (SAMPLE), docs and health links
 curl "http://127.0.0.1:8000/v1/datasets"
 curl "http://127.0.0.1:8000/v1/datasets/realtime-aqi-by-station/rows?limit=3"
 curl "http://127.0.0.1:8000/v1/datasets/daily-mandi-prices-agmarknet/rows?state=Maharashtra&from=2024-01-05&to=2024-01-07"
@@ -124,9 +132,12 @@ The full picture, with a diagram, every component, the data flow and the reasoni
 | Document | What it covers |
 |---|---|
 | [docs/architecture.md](docs/architecture.md) | system diagram, components, data flow, design decisions |
+| [docs/api.md](docs/api.md) | the public API: endpoints, parameters, SAMPLE examples, error codes, rate limits, attribution, what is planned |
 | [Free-tier deploy](#free-tier-deploy-render--neon--upstash) (below) | the API on Render's free tier with Neon Postgres and Upstash Redis: steps, limits, what is not verified |
 | [docs/deploy.md](docs/deploy.md) | deploying to an Oracle Cloud VM: Docker, `.env`, HTTPS, updates, backups, restore; what only the repository owner can do |
 | [docs/metrics-local.md](docs/metrics-local.md) | local, fixture-based metrics and latency, with the method |
+| [docs/LAUNCH-CHECKLIST.md](docs/LAUNCH-CHECKLIST.md) | what is left to deploy and to get real data, a smoke test, and the implemented-vs-planned quality checklist |
+| [docs/FIRST-USERS.md](docs/FIRST-USERS.md) | where the first developers could come from, with unsent drafts |
 
 ## Layout
 
@@ -148,7 +159,7 @@ The full picture, with a diagram, every component, the data flow and the reasoni
 | `.github/workflows/` | `ci.yml` (lint and tests on every push and pull request), `deploy.yml` (manual SSH deploy) |
 | `scripts/` | `demo_serve.py`, `demo_fetch.py`, `metrics.py`, `verify_schema_pg.py` |
 | `tests/` | pytest; all HTTP mocked. `tests/golden/<slug>/` holds the raw fixture, expected cleaned records and expected fix list per connector |
-| `docs/` | architecture, deployment and metrics documents |
+| `docs/` | architecture, API reference, deployment, metrics, launch and first-user plans, interview notes |
 
 ## Scheduler, run log, admin
 

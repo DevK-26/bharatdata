@@ -32,12 +32,13 @@ def test_health_endpoint(monkeypatch):
 
 
 def test_openapi_lists_exactly_the_documented_routes():
-    """No placeholder routes: the schema is health, the admin run log and the four /v1 dataset endpoints.
+    """No placeholder routes: the schema is the service index, health, the admin run log and the /v1 dataset endpoints.
 
     (The HTML pages and the CSV download are deliberately not part of the JSON API schema.)
     """
     paths = TestClient(app).get("/openapi.json").json()["paths"]
     assert sorted(paths) == [
+        "/",
         "/admin/fetch-runs",
         "/health",
         "/v1/datasets",

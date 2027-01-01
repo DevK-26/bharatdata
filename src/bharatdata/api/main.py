@@ -1,5 +1,7 @@
 """BharatData public API.
 
+- ``/``                            service index: the published datasets, the data mode (SAMPLE until real ingestion
+                                   is verified), links to the docs and the health check (``api/index.py``)
 - ``/health``                      liveness probe + per-dependency status (``api/health.py``); always 200
 - ``/v1/datasets...``              the public JSON API (``api/v1.py``): datasets, rows, snapshots
 - ``/datasets/{slug}[.csv]``       server-rendered dataset page + CSV download (``api/pages.py``)
@@ -29,8 +31,8 @@ from pydantic import BaseModel
 
 from bharatdata import __version__
 from bharatdata.api import health as health_module
-from bharatdata.api import pages, v1
-from bharatdata.api.deps import get_db  # defined in deps.py; re-exported here for existing imports/overrides
+from bharatdata.api import examples, index, pages, v1
+from bharatdata.api.deps import get_db, get_registry, published_entries  # get_db: re-exported for existing overrides
 from bharatdata.api.ratelimit import RateLimitMiddleware
 from bharatdata.ingest import runlog
 
@@ -39,17 +41,44 @@ log = logging.getLogger(__name__)
 ADMIN_TOKEN_ENV = "BHARATDATA_ADMIN_TOKEN"
 CORS_ORIGINS_ENV = "BHARATDATA_CORS_ORIGINS"
 
-app = FastAPI(
-    title="BharatData API",
-    version=__version__,
-    description=(
-        "Cleaned Government of India open data. Not a Government of India "
-        "product; data sourced from the OGD Platform India under GODL. Every response "
-        "carries `source`, `licence` and `attribution` fields."
-    ),
+DESCRIPTION = (
+    "Cleaned Government of India open data. Not a Government of India product; data sourced from the OGD Platform "
+    "India under GODL. Every response carries `source`, `licence` and `attribution` fields.\n\n"
+    "**Scope: the published datasets**, listed with their endpoints by `GET /`.\n\n"
+    "**Data mode: SAMPLE until real ingestion is verified.** While a dataset's data.gov.in `resource_id` is still "
+    "`TODO_VERIFY` the service serves only illustrative SAMPLE rows, which are not data published by the Government "
+    "of India and must not be cited as such. `GET /` reports `data_mode`; every dataset response repeats the warning "
+    "in `data_notice` and `snapshot.is_sample`. The examples below are SAMPLE responses and say so."
 )
+
+app = FastAPI(title="BharatData API", version=__version__, description=DESCRIPTION)
+app.include_router(index.router)
 app.include_router(v1.router)
 app.include_router(pages.router)
+
+
+_default_openapi = app.openapi
+
+
+def openapi_with_examples() -> dict[str, Any]:
+    """FastAPI's schema plus the generated SAMPLE examples (``api/examples.py``), built once and cached.
+
+    If the registry cannot be read the schema is still served, without examples, and is NOT cached, so the next
+    request tries again: documentation must not need the catalogue to be healthy.
+    """
+    if app.openapi_schema is not None:
+        return app.openapi_schema
+    schema = _default_openapi()
+    try:
+        published = published_entries(get_registry())
+    except HTTPException:  # get_registry logged the cause; answer 503 itself on the routes
+        app.openapi_schema = None
+        return schema
+    examples.add_examples(schema, published)  # also appends the scope paragraph (dataset names come from the registry)
+    return schema
+
+
+app.openapi = openapi_with_examples
 
 
 def cors_origins() -> list[str]:

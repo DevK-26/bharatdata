@@ -82,6 +82,9 @@ def test_gitignore_protects_secrets_and_raw_contents():
     assert ".env" in lines
     assert "data/raw/*" in lines and "!data/raw/.gitkeep" in lines
     assert "CLAUDE.md" in lines  # working notes for the coding assistant stay out of the published repository
+    # Build prompts, assistant logs and internal planning documents are working files, not part of the repository.
+    for pattern in ("prompt-*.md", "claude-*.log", "BLUEPRINT.md", "BUILD-SPRINT.md"):
+        assert pattern in lines, pattern
 
 
 def test_no_api_key_literal_in_source():

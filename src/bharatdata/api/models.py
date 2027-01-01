@@ -130,6 +130,49 @@ class SnapshotList(Attributed):
     snapshots: list[SnapshotListItem]
 
 
+class DatasetEndpoints(BaseModel):
+    detail: str = Field(description="JSON: metadata, schema, filters and the latest snapshot")
+    rows: str = Field(description="JSON: cleaned rows of the latest snapshot, filtered and cursor-paginated")
+    snapshots: str = Field(description="JSON: version history")
+    page: str = Field(description="HTML dataset page")
+    csv: str = Field(description="CSV download of the latest snapshot")
+
+
+class CatalogueEntry(BaseModel):
+    slug: str
+    title: str
+    sector: str
+    ministry: str
+    resource_id_verified: bool = Field(description="False while the data.gov.in resource id is still TODO_VERIFY")
+    endpoints: DatasetEndpoints
+
+
+class ServiceLinks(BaseModel):
+    docs: str = Field(description="Interactive API documentation")
+    openapi: str = Field(description="The OpenAPI schema")
+    health: str = Field(description="Liveness and per-dependency status")
+    datasets: str = Field(description="The JSON catalogue with each dataset's schema and current version")
+
+
+DataMode = Literal["SAMPLE", "UNVERIFIED"]
+
+
+class ServiceIndex(Attributed):
+    """``GET /``: what this service is, which datasets it publishes, and whether the data is real."""
+
+    service: str
+    version: str
+    data_mode: DataMode = Field(
+        description="SAMPLE while any published dataset's data.gov.in resource id is unverified (the data served is "
+        "illustrative, not government data). UNVERIFIED when every id is verified in the registry: that alone does "
+        "not prove real data is being served; read data_notice on each dataset response and /health"
+    )
+    data_notice: str = Field(description="Plain-language statement of what data_mode means")
+    count: int = Field(description="Number of published datasets")
+    datasets: list[CatalogueEntry] = Field(description="The published datasets, ordered by slug")
+    links: ServiceLinks
+
+
 # --- builders ---------------------------------------------------------------------
 
 def licence_of(entry: DatasetEntry) -> Licence:
